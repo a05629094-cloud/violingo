@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://violingo.pages.dev/sitemap.xml
