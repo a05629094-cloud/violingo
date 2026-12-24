@@ -283,7 +283,7 @@ button{font-family:Baloo,sans-serif;cursor:pointer;}
   border:1.5px solid var(--line);border-radius:16px;padding:10px 12px;flex:1;
 }
 .tiles{
-  flex:1;display:grid;grid-template-columns:1fr 1fr;gap:16px;
+  flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:16px;
   padding:18px 14px 6px;align-content:start;
 }
 .tile{
@@ -311,6 +311,13 @@ button{font-family:Baloo,sans-serif;cursor:pointer;}
   font-size:18px;font-weight:800;background:var(--violet);color:var(--ink);
 }
 .feedback.bad .fbnext{background:#F0728E;color:#2A0F16;}
+
+/* ===== شاشات قصيرة: صغّر الصور شوية عشان مفيش زحمة ===== */
+@media (max-height:780px){
+  .tile .pic{width:100px;height:100px;}
+  .lessonq{font-size:22px;}
+  .tiles{gap:14px;padding-top:14px;}
+}
 </style>
 </head>
 <body>
