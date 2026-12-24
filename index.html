@@ -327,6 +327,139 @@ const KEY = 'violingo.profile';
 const state = Object.assign({lang:null, level:null, reasons:[], goal:null, start:null}, JSON.parse(localStorage.getItem(KEY) || '{}'));
 const save = () => localStorage.setItem(KEY, JSON.stringify(state));
 
+
+/* ===== الصوت: مؤثرات مولّدة في الكود + نطق الكلمة + موسيقى هادية ===== */
+const AUDIO = { ctx:null, music:null, armed:false, streak:0, log:[] };
+function noteIt(type, extra){ AUDIO.log.push(Object.assign({type:type, t:Math.round(performance.now())}, extra||{})); }
+
+function actx(){
+  try{
+    if (!AUDIO.ctx) {
+      const C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return null;
+      AUDIO.ctx = new C();
+    }
+    if (AUDIO.ctx.state === 'suspended') AUDIO.ctx.resume();
+    return AUDIO.ctx;
+  }catch(e){ return null; }
+}
+
+function tone(freq, at, dur, type, peak, dest){
+  const ctx = actx(); if (!ctx) return;
+  const t0 = ctx.currentTime + at;
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = type || 'sine';
+  osc.frequency.setValueAtTime(freq, t0);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(peak || 0.12, t0 + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  osc.connect(g); g.connect(dest || ctx.destination);
+  osc.start(t0); osc.stop(t0 + dur + 0.03);
+}
+
+function sfxTap(){ noteIt('tap'); tone(587.33, 0, 0.07, 'sine', 0.06); }
+
+function sfxCorrect(){
+  noteIt('correct');
+  tone(659.25, 0.00, 0.16, 'sine', 0.14);
+  tone(880.00, 0.09, 0.20, 'sine', 0.13);
+  tone(1318.51, 0.18, 0.30, 'sine', 0.10);
+}
+
+function sfxWrong(){
+  noteIt('wrong');
+  tone(233.08, 0.00, 0.20, 'triangle', 0.11);
+  tone(174.61, 0.14, 0.32, 'triangle', 0.10);
+}
+
+function sfxComplete(){
+  noteIt('complete');
+  [523.25, 659.25, 783.99, 1046.50].forEach((f, i) => tone(f, i * 0.11, 0.36, 'sine', 0.12));
+}
+
+function sfxCombo(n){
+  noteIt('combo', {n:n});
+  const step = Math.min(n - 1, 7);
+  tone(523.25 * Math.pow(2, step / 12), 0, 0.16, 'sine', 0.11);
+  tone(783.99 * Math.pow(2, step / 12), 0.07, 0.20, 'sine', 0.07);
+}
+
+function speak(text, lang){
+  noteIt('speak', {text:text});
+  try{
+    if (!('speechSynthesis' in window)) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang || 'en-US';
+    u.rate = 0.85; u.pitch = 1;
+    const vs = speechSynthesis.getVoices() || [];
+    const want = (lang || 'en-US').toLowerCase();
+    const v = vs.find(v => (v.lang || '').replace('_', '-').toLowerCase().indexOf(want) === 0);
+    if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+function startMusic(){
+  const ctx = actx(); if (!ctx || AUDIO.music) return;
+  const master = ctx.createGain();
+  master.gain.setValueAtTime(0.0001, ctx.currentTime);
+  master.gain.exponentialRampToValueAtTime(0.06, ctx.currentTime + 2.5);
+  master.connect(ctx.destination);
+  const pads = [130.81, 164.81, 196.00, 261.63].map((f, i) => {
+    const o = ctx.createOscillator();
+    o.type = i === 3 ? 'sine' : 'triangle';
+    o.frequency.value = f;
+    const g = ctx.createGain();
+    g.gain.value = i === 3 ? 0.22 : 0.34;
+    o.connect(g); g.connect(master); o.start();
+    return o;
+  });
+  const scale = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50];
+  let k = 0;
+  const timer = setInterval(() => {
+    if (!AUDIO.music) return;
+    const f = scale[k % scale.length];
+    k += (Math.random() < 0.35) ? 2 : 1;
+    const t0 = ctx.currentTime;
+    const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.045, t0 + 0.04);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.7);
+    o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + 1.8);
+  }, 1900);
+  AUDIO.music = {master:master, pads:pads, timer:timer};
+  noteIt('music-start');
+}
+
+function stopMusic(){
+  const m = AUDIO.music; if (!m) return;
+  AUDIO.music = null;
+  clearInterval(m.timer);
+  try{
+    const ctx = actx();
+    const now = ctx.currentTime;
+    m.master.gain.cancelScheduledValues(now);
+    m.master.gain.setValueAtTime(Math.max(m.master.gain.value, 0.0001), now);
+    m.master.gain.exponentialRampToValueAtTime(0.0001, now + 0.7);
+    setTimeout(() => { m.pads.forEach(o => { try{ o.stop(); }catch(e){} }); }, 800);
+  }catch(e){}
+  noteIt('music-stop');
+}
+
+function armAudio(){
+  const fire = () => {
+    if (AUDIO.armed) return;
+    AUDIO.armed = true;
+    actx();
+    if ((window.current || 'splash') !== 'lesson') startMusic();
+    window.removeEventListener('pointerdown', fire, true);
+  };
+  window.addEventListener('pointerdown', fire, true);
+}
+
 const ICONS = {
   chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
   chevUp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15l-6-6-6 6"/></svg>',
@@ -553,6 +686,8 @@ function render(id) {
     if (n) n.classList.toggle('active', s === id);
   });
   window.current = id;
+  if (id === 'lesson') stopMusic();
+  else if (AUDIO.armed) startMusic();
   history.replaceState(null, '', '#' + id);
   if (id === 'loading') startLoading();
   el.scrollTop = 0;
@@ -611,10 +746,25 @@ document.addEventListener('click', e => {
   if (gl) { state.goal = Number(gl.dataset.goal); save(); render('goal'); return; }
   const st = t.closest('[data-start]');
   if (st) { state.start = st.dataset.start; save(); render('placement'); return; }
+  if (t.closest('.capsule')) { speak('coffee', 'en-US'); return; }
   const tile = t.closest('[data-tile]');
-  if (tile) { lessonState.pick = tile.dataset.tile; lessonState.checked = null; render('lesson'); return; }
-  if (t.closest('[data-check]')) { lessonState.checked = lessonState.pick === 'coffee'; render('lesson'); return; }
-  if (t.closest('[data-retry]')) { lessonState.pick = null; lessonState.checked = null; render('lesson'); return; }
+  if (tile) { sfxTap(); lessonState.pick = tile.dataset.tile; lessonState.checked = null; render('lesson'); return; }
+  if (t.closest('[data-check]')) {
+    lessonState.checked = lessonState.pick === 'coffee';
+    render('lesson');
+    if (lessonState.checked) {
+      AUDIO.streak += 1;
+      if (AUDIO.streak >= 2) sfxCombo(AUDIO.streak); else sfxCorrect();
+    } else {
+      AUDIO.streak = 0;
+      sfxWrong();
+    }
+    return;
+  }
+  if (t.closest('[data-retry]')) {
+    if (lessonState.checked === true) sfxComplete();
+    lessonState.pick = null; lessonState.checked = null; render('lesson'); return;
+  }
   if (t.closest('[data-sheet]')) { openSheet(true); return; }
   if (t.closest('[data-add]')) { openSheet(false); next(); return; }
   if (t.closest('[data-cancel]') || t.id === 'backdrop') { openSheet(false); return; }
@@ -634,6 +784,7 @@ window.addEventListener('DOMContentLoaded', () => {
   if (qs.get('pick')) lessonState.pick = qs.get('pick');
   if (qs.get('check')) lessonState.checked = qs.get('check') === 'right';
   render(ORDER.indexOf(h) >= 0 ? h : 'splash');
+  armAudio();
   if (qs.get('sheet')) openSheet(true);
 });
 
