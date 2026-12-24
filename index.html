@@ -688,8 +688,18 @@ button{font-family:Baloo,sans-serif;cursor:pointer;}
 <div id="app"></div>
 <script>/* ڤيولينجو — منطق التطبيق */
 const KEY = 'violingo.profile';
-const state = Object.assign({lang:null, level:null, reasons:[], goal:null, start:null}, JSON.parse(localStorage.getItem(KEY) || '{}'));
-const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+/* كل بيانات المستخدم في مفتاح واحد: اختيارات التعريف + التقدم (XP/ستريك/دروس/جواهر) */
+function profileRaw(){
+  try {
+    const raw = JSON.parse(localStorage.getItem(KEY) || '{}') || {};
+    const inner = (raw && raw.state && typeof raw.state === 'object') ? raw.state : {};
+    const merged = Object.assign({}, raw, inner);
+    delete merged.state;
+    return merged;
+  } catch (e) { return {}; }
+}
+const state = Object.assign({lang:null, level:null, reasons:[], goal:null, start:null, onboarded:false}, profileRaw());
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(Object.assign(profileRaw(), state))); } catch(e) {} };
 
 
 /* ===== الصوت: مؤثرات مولّدة في الكود + نطق الكلمة + موسيقى هادية ===== */
@@ -1109,6 +1119,8 @@ document.addEventListener('click', e => {
   const t = e.target;
   if (t.closest('[data-next]')) { next(); return; }
   if (t.closest('[data-back]')) {
+    if (window.current === 'lesson') { L.plan = []; L.done = true; render('path'); return; }
+    if (window.current === 'complete') { L.plan = []; render('path'); return; }
     const i = ORDER.indexOf(window.current);
     if (i > 0) go(ORDER[i - 1]);
     return;
@@ -1127,7 +1139,7 @@ document.addEventListener('click', e => {
   const gl = t.closest('[data-goal]');
   if (gl) { state.goal = Number(gl.dataset.goal); save(); render('goal'); return; }
   const st = t.closest('[data-start]');
-  if (st) { state.start = st.dataset.start; save(); render('placement'); return; }
+  if (st) { state.start = st.dataset.start; state.onboarded = true; save(); render('placement'); return; }
   if (t.closest('.capsule')) { speak('coffee', 'en-US'); return; }
   if (t.closest('[data-opt]')) { const o = t.closest('[data-opt]'); sfxTap(); L.pick = o.dataset.opt; L.checked = null; render('lesson'); return; }
   if (t.closest('[data-say]')) { const d = t.closest('[data-say]'); sfxTap(); speak(d.dataset.say, 'en-US'); return; }
@@ -1175,6 +1187,7 @@ document.addEventListener('click', e => {
   if (t.closest('[data-lcheck]')) { checkAnswer(); return; }
   if (t.closest('[data-lnext]')) { nextExercise(); return; }
   if (t.closest('[data-refill]')) { L.hearts = 5; L.checked = null; render('lesson'); return; }
+  if (t.closest('[data-exit]')) { L.plan = []; L.done = true; go('path'); return; }
   if (t.closest('[data-finish]')) { finishLesson(); L.plan = []; L.done = true; go('path'); return; }
   const tile = t.closest('[data-tile]');
   if (tile) { sfxTap(); lessonState.pick = tile.dataset.tile; lessonState.checked = null; render('lesson'); return; }
@@ -1215,7 +1228,10 @@ window.addEventListener('DOMContentLoaded', () => {
   if (qs.get('nohearts')) { window.NOHEARTS = true; }
   if (qs.get('start')) { lessonState.no = lessonState.no || 1; }
   if (qs.get('done')) { lessonState.no = lessonState.no || 1; startLesson(); L.xp = 80; L.hearts = 4; if (qs.get('miss')) L.wrong = L.plan.slice(0, 2); render('complete'); }
-  else render(ORDER.indexOf(h) >= 0 ? h : (qs.get('start') ? 'lesson' : 'splash'));
+  else if (ORDER.indexOf(h) >= 0) render(h);
+  else if (qs.get('start')) render('lesson');
+  else if (profileRaw().onboarded || (profileRaw().lang && profileRaw().goal)) render('path');
+  else render('splash');
   armAudio();
   if (qs.get('sheet')) openSheet(true);
   if (qs.get('typed')) {
@@ -1474,6 +1490,10 @@ function checkAnswer() {
 }
 
 function nextExercise() {
+  if (L.checked === false) {   /* «حاول مرة أخرى» تعيد نفس السؤال */
+    L.checked = null; L.pick = null; L.bank = []; L.typed = ''; L.said = null; L.mSel = null; L.mSolved = []; L.mBad = null;
+    loadExercise(); render('lesson'); return;
+  }
   if (L.checked === true) sfxComplete();
   L.checked = null; L.pick = null; L.bank = [];
   if (L.i + 1 >= L.plan.length) { L.done = true; render('complete'); return; }
@@ -1526,7 +1546,7 @@ function outOfHearts() {
     '<h1 class="ctitle">خلصت القلوب</h1>' +
     '<div class="csub">القلوب بترجع بعد شوية، أو ارجع للمسار وجرب درس تاني</div>' +
     '<button class="primary" data-refill>جرّب تاني</button>' +
-    '<button class="secondary" data-finish>رجوع للمسار</button>' +
+    '<button class="secondary" data-exit>رجوع للمسار</button>' +
   '</div>';
 }
 
@@ -1651,13 +1671,10 @@ const HEART = '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 21s-
 /* ===== profile: streak / xp / daily goal ===== */
 /* localStorage['violingo.profile'] = {"state":{streak,lastDay,todayXp,xp,goal}} */
 function profileState(){
-  try {
-    const raw = JSON.parse(localStorage.getItem('violingo.profile') || '{}') || {};
-    return raw.state || raw || {};
-  } catch (e) { return {}; }
+  return profileRaw();
 }
 function profileWrite(st){
-  try { localStorage.setItem('violingo.profile', JSON.stringify({ state: st })); } catch (e) {}
+  try { localStorage.setItem(KEY, JSON.stringify(Object.assign(profileRaw(), st || {}))); } catch (e) {}
 }
 function dayKey(d){ return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
 function yesterdayKey(){ const y = new Date(); y.setDate(y.getDate() - 1); return dayKey(y); }
@@ -1724,8 +1741,12 @@ SCREENS.complete = function(){
   const xp = L.xp, p = profileState(), st = liveStreak(), tx = (p.todayXp || 0) + xp, goal = p.goal || 20;
   const wrong = L.wrong.filter(function(w){ return w && w.t !== 'match'; });
   const rows = wrong.map(function(w){
-    const en = w.t === 'bank' || w.t === 'speak' ? (w.sent ? w.sent.en : w.word.en) : w.word.en;
-    const ar = w.t === 'bank' || w.t === 'speak' ? (w.sent ? w.sent.ar : w.word.ar) : w.word.ar;
+    const sentFirst = w.t === 'bank' || w.t === 'speak' || w.t === 'write';
+    const a = sentFirst ? (w.sent || w.word || {}) : (w.word || w.sent || {});
+    const b = sentFirst ? (w.word || w.sent || {}) : (w.sent || w.word || {});
+    const en = a.en || b.en || '';
+    const ar = a.ar || b.ar || '';
+    if (!en && !ar) return '';
     return '<div class="rvrow"><span class="rven" dir="ltr">' + en + '</span><span class="rvar">' + ar + '</span></div>';
   }).join('');
   return '<div class="complete">' +
