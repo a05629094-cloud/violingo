@@ -448,6 +448,11 @@ button{font-family:Baloo,sans-serif;cursor:pointer;}
 
 .lfill{flex:1;min-height:10px;}
 
+.matchwrap{flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 16px;}
+.matchwrap .matchgrid{width:100%;margin:0;}
+.speaktop{flex:1;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;}
+.speaktop .tutor{width:150px;height:auto;position:static;}
+
 /* ===== hub pages (outside the questions) ===== */
 .hubscroll{flex:1;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;}
 .hubscroll::-webkit-scrollbar{display:none;}
@@ -1462,18 +1467,19 @@ function lessonBody() {
     };
     return head +
       '<h1 class="lessonq">وصّل كل كلمة بترجمتها</h1>' +
-      '<div class="matchgrid"><div class="mcol">' + col(ars, 'ar') + '</div><div class="mcol">' + col(ens, 'en') + '</div></div>' +
-      '<div class="mprog" dir="ltr">' + L.mSolved.length + ' / ' + ex.words.length + '</div>' +
-      '<div class="lfill"></div>' + lessonFoot();
+      '<div class="matchwrap"><div class="matchgrid"><div class="mcol">' + col(ars, 'ar') + '</div><div class="mcol">' + col(ens, 'en') + '</div></div>' +
+      '<div class="mprog" dir="ltr">' + L.mSolved.length + ' / ' + ex.words.length + '</div></div>' + lessonFoot();
   }
 
   if (ex.t === 'speak') {
     const target = ex.sent ? ex.sent.en : ex.word.en;
     const arHint = ex.sent ? ex.sent.ar : ex.word.ar;
     const msg = listening ? 'بسمعك… اتكلم بوضوح'
-      : (L.said === true ? 'نطقك صح!' : (L.said === false ? 'مش واضح، جرّب تاني' : 'دوس على المايك واتكلم'));
+      : (L.said === true ? 'نطقك صح!' : (L.said === false ? 'مش واضح، جرّب تاني'
+      : (L.micOff ? 'مش قادر أسمعك دلوقتي' : 'دوس على المايك واتكلم')));
     return head +
       '<h1 class="lessonq">انطق الجملة</h1>' +
+      '<div class="speaktop"><img class="tutor" src="' + vioNow().src + '" alt=""></div>' +
       '<div class="speakcard">' +
         '<div class="stgt" dir="ltr">' + target + '</div>' +
         '<div class="sar">' + arHint + '</div>' +
@@ -1485,8 +1491,7 @@ function lessonBody() {
           '<button class="mini" data-say="' + target + '"><span class="spk">' + SPK + '</span>اسمع النطق</button>' +
           '<button class="mini" data-heard>قلتها صح</button>' +
         '</div>' +
-      '</div>' +
-      '<div class="lfill"></div>' + lessonFoot();
+      '</div>' + lessonFoot();
   }
   return head;
 }
