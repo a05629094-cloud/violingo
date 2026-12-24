@@ -628,6 +628,10 @@ button{font-family:Baloo,sans-serif;cursor:pointer;}
 .ftip{margin:14px;padding:14px;border-radius:14px;background:#1E1929;border:1px solid #2E2839;text-align:right;}
 .ftip b{font-size:14px;font-weight:800;color:#C9A2FF;}
 .ftip p{margin-top:6px;font-size:13px;font-weight:700;color:#B9B3C6;line-height:1.65;}
+
+.pnode{border:none;padding:0;font-family:inherit;cursor:pointer;}
+.pnode:active{transform:translateY(2px);}
+.pnode:focus-visible{outline:2px solid #A855F7;outline-offset:3px;}
 </style>
 </head>
 <body>
@@ -1728,9 +1732,9 @@ SCREENS.path = () => {
     const inner = i < done ? T6.check : (i === done ? T6.star : T6.lock);
     const tip = i === done ? '<span class="tip">ابدأ</span>' : '';
     const act = i === done ? 'data-begin' : (i < done ? 'data-replay="' + i + '"' : 'data-locked="' + i + '"');
-    return '<div class="prow' + (i === done ? ' has-tip' : '') + '"><div class="pnode ' + cls + '" style="margin-right:' + off + '%" ' + act + '>' + tip + inner + '</div></div>';
+    return '<div class="prow' + (i === done ? ' has-tip' : '') + '"><button type="button" class="pnode ' + cls + '" style="margin-right:' + off + '%" ' + act + ' aria-label="درس ' + (i + 1) + '">' + tip + inner + '</button></div>';
   };
-  const node = (cls, off, inner, attr) => '<div class="prow"><div class="pnode ' + cls + '" style="margin-right:' + off + '%" ' + (attr || '') + '>' + inner + '</div></div>';
+  const node = (cls, off, inner, attr) => '<div class="prow"><button type="button" class="pnode ' + cls + '" style="margin-right:' + off + '%" ' + (attr || '') + ' aria-label="صندوق مكافأة">' + inner + '</button></div>';
   const locked = (off) => node('lock', off, T6.lock);
   return '<div class="hubscroll">' +
     '<div class="sbar">' +
