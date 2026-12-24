@@ -1,35 +1,43 @@
-/* ڤيولينجو — service worker: تحديث مضمون + إشعارات */
-const V = 'violingo-v' + '1798149000';
+/* ڤيولينجو — service worker: كاش بإصدار البيلد + تحديث مضمون + إشعارات */
+const V = 'violingo-1798153200';
 self.addEventListener('install', function(e){ self.skipWaiting(); });
 self.addEventListener('activate', function(e){
   e.waitUntil((async function(){
     const keys = await caches.keys();
-    await Promise.all(keys.map(function(k){ return caches.delete(k); }));
+    await Promise.all(keys.filter(function(k){ return k !== V; }).map(function(k){ return caches.delete(k); }));
     await self.clients.claim();
   })());
 });
-/* الشبكة الأول للصفحة والملفات — مفيش نسخ قديمة تتخزّن وتعرض لمستخدم تاني */
+/* الصفحة: شبكة الأول دايمًا (مفيش HTML قديم يتخزّن). الملفات المصدّرة بإصدار: كاش أول. */
 self.addEventListener('fetch', function(e){
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.endsWith('.apk')) return;
-  e.respondWith((async function(){
-    try {
-      const fresh = await fetch(req, {cache: 'no-store'});
-      if (fresh && fresh.ok && (req.mode === 'navigate' || /\.(js|css|html)$/.test(url.pathname))) {
-        const c = await caches.open(V);
-        c.put(req, fresh.clone());
+  if (req.mode === 'navigate' || /\.html$/.test(url.pathname)) {
+    e.respondWith((async function(){
+      try { return await fetch(req, {cache: 'no-store'}); }
+      catch (err) {
+        const hit = await caches.match('/index.html');
+        if (hit) return hit;
+        throw err;
       }
-      return fresh;
-    } catch (err) {
-      const hit = await caches.match(req);
-      if (hit) return hit;
-      throw err;
+    })());
+    return;
+  }
+  e.respondWith((async function(){
+    const hit = await caches.match(req);
+    if (hit) return hit;
+    const fresh = await fetch(req, {cache: 'no-store'});
+    if (fresh && fresh.ok && /\.(js|css|png|webp|woff2?|json|svg)$/.test(url.pathname)) {
+      const c = await caches.open(V);
+      c.put(req, fresh.clone());
     }
+    return fresh;
   })());
 });
+self.addEventListener('message', function(e){ if (e.data === 'skip-waiting') self.skipWaiting(); });
 self.addEventListener('notificationclick', function(e){
   e.notification.close();
   e.waitUntil((async function(){
