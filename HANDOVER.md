@@ -119,3 +119,39 @@ python3 split.py                         # -> /downloads/upload-b/app-<ver>.{js,
 - إشعارات والتطبيق مقفول: محتاجة Push سيرفر أو Capacitor local notifications في مشروع الأندرويد.
 - الثيم الفاتح مغطّى للكروت الأساسية، ممكن تفاصيل صغيرة تفضل غامقة.
 - المسار بيفتح الدروس بالتتابع (زي دوولينجو) — القفل مقصود.
+
+---
+
+## تحديث ٢٤ ديسمبر ٢٠٢٦ — ١١:٠٠ م (منهج حقيقي + إشعارات + نشر آمن)
+
+### اللي اتغيّر في الكود
+- **المنهج بقى هو مصدر الدروس:** `content/curriculum.js` + `content/engine.js` + `content/placement.js` + `content/exercises.generated.json` (٥ وحدات × ٤ دروس، ٢٣٤ عنصر، ٣٦٠ تمرين بالأنواع الستة، ٢٥ سؤال تحديد).
+  `bundle.py` بيحوّل الـESM لسكربت عادي **جوه IIFE** (مهم: الـtry لوحده مش scope، فكانت دوال المحتوى بتعمل override لدوال app.js — خصوصًا `checkAnswer`) وبيعرضها على `window.CT`:
+  `CT.buildLessonPlan / CT.checkAnswer / CT.speakEnglish / CT.primeSpeech / CT.scorePlacement / CT.allLessons / CT.getLesson / CT.correctOptionText / CT.curriculum / CT.placement`.
+- **شاشة الدرس** بتاخد خطة الدرس من `CT.buildLessonPlan` عبر `contentPlan(no)` + `adaptContentExercise`، والتصحيح من `CT.checkAnswer`، والغلط بيرجع تاني في آخر الدرس وفي زرار «راجع أخطاءك».
+- **اختبار تحديد المستوى** بيستخدم `CT.placement.questions` (٢٥ سؤال) و`CT.scorePlacement` ويحفظ بداية المستخدم في `violingo.progress` (بيبدأ من الوحدة/الدرس الصح).
+- **الجواهر مصدر واحد:** `profileState().gems` بس (`gemsGet` / `gemsSet`)، والهيدر والمتجر بيقروا منها. مفيش `state.gems` تاني.
+- **الشراء:** `buyItem()` بيخصم، بيحفظ، بيشغّل صوت نجاح، وبيعرض توست تأكيد («تم — … · باقي معاك ٢٥ جوهرة»)، والعنصر الغالي بيبان مقفول مع رسالة «معاك ٢٥ جوهرة، ومحتاج ٥٠».
+- **الإشعارات:** `sw.js` + `notifTick()` — تذكير يومي بالوقت اللي المستخدم يختاره (افتراضي ٢٠:٠٠) وتنبيه قبل ضياع الستريك، مع مفتاح في الإعدادات وطلب إذن برسالة عربي لو مرفوض.
+- **`sw.js` بقى شبكة-أولًا:** أي تنقّل أو ملف `.js/.css/.html` بيتجاب من الشبكة بـ`no-store` ويتخزّن نسخة للطوارئ بس، وأي كاش قديم بيتمسح في `activate`. ده بيقفل مشكلة «كل مستخدم شايف نسخة».
+
+### النشر (الطريقة اللي بتشتغل)
+```bash
+cd /workspace/violingo
+echo $(date +%s) > /tmp/buildver.txt
+python3 bundle.py     # -> /downloads/violingo-app.html
+python3 split.py      # -> /downloads/upload-b/app-<ver>.js + .css + index.html
+```
+بعد كده: ارفع `app-<ver>.js` و`.css` (وباقي الملفات اللي اتغيّرت) على
+`https://github.com/a05629094-cloud/violingo/upload/main` → Commit، وبعدها عدّل
+`index.html` في المستودع بنفس محتوى `/downloads/upload-b/index.html` (بيشاور على `app-<ver>.js`).
+**مهم:** المستودع لازم يبقى هو اللي لايف بالظبط — لو `index.html` في المستودع بيشاور على نسخة قديمة، المستخدم الجديد بياخد النسخة القديمة.
+
+### المصدر
+`violingo-src.zip` في جذر المستودع فيه المصدر كامل (`app.js`, `app.css`, `screens.css`, `lesson.css`, `hub.css`, `index.html`, `sw.js`, `content/`, `bundle.py`, `split.py`, `fonts/`). أي تعديل بيتم على المصدر ده وبعدها بنبني وننشر — مش على `app-<ver>.js` المبني.
+
+### اختبارات اتعملت (٢٤ ديسمبر)
+- `node content/validate.mjs`: ٥ وحدات، ٢٠ درس، ٢٣٤ عنصر، ٣٦٠ تمرين، ٢٥ سؤال تحديد — ١٠٥٨٧ فحص ✅.
+- درس كامل من الوحدة ١: ١٨ تمرين بالأنواع الستة، ١٨٠ XP، شاشة إتمام، والحفظ في البروفايل.
+- درس من الوحدة ٥: بيحمّل صح (أول تمرين «car»).
+- تحديد المستوى: ٢٥ سؤال من المحتوى، النتيجة «مستوى متقدم — بنبدأ من الوحدة ٥»، والمسار فتح على الوحدة ٥.
