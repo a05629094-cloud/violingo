@@ -1,5 +1,5 @@
 /* ڤيولينجو — service worker: كاش بإصدار البيلد + تحديث مضمون + إشعارات */
-const V = 'violingo-1798153200';
+const V = 'violingo-1798153500';
 self.addEventListener('install', function(e){ self.skipWaiting(); });
 self.addEventListener('activate', function(e){
   e.waitUntil((async function(){
@@ -17,8 +17,11 @@ self.addEventListener('fetch', function(e){
   if (url.pathname.endsWith('.apk')) return;
   if (req.mode === 'navigate' || /\.html$/.test(url.pathname)) {
     e.respondWith((async function(){
-      try { return await fetch(req, {cache: 'no-store'}); }
-      catch (err) {
+      try {
+        const fresh = await fetch(req, {cache: 'no-store'});
+        if (fresh && fresh.ok) { const c = await caches.open(V); c.put('/index.html', fresh.clone()); }
+        return fresh;
+      } catch (err) {
         const hit = await caches.match('/index.html');
         if (hit) return hit;
         throw err;
