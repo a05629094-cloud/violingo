@@ -453,6 +453,17 @@ button{font-family:Baloo,sans-serif;cursor:pointer;}
 .speaktop{flex:1;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;}
 .speaktop .tutor{width:150px;height:auto;position:static;}
 
+/* اكتب اللي بتسمعه — typing exercise */
+.typewrap{padding:14px 16px 4px;display:flex;flex-direction:column;gap:10px;}
+.typein{
+  width:100%;box-sizing:border-box;padding:16px 18px;border-radius:18px;
+  border:1.5px solid var(--line);background:#1B1722;color:#fff;
+  font-family:inherit;font-size:17px;font-weight:700;text-align:left;outline:none;
+}
+.typein:focus{border-color:var(--violet);background:rgba(168,85,247,.08);box-shadow:0 0 0 3px rgba(168,85,247,.16);}
+.typein::placeholder{color:#6E6880;font-weight:600;}
+.typehint{font-size:12px;font-weight:700;color:#8A8598;text-align:right;padding:0 6px;}
+
 /* ===== hub pages (outside the questions) ===== */
 .hubscroll{flex:1;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;}
 .hubscroll::-webkit-scrollbar{display:none;}
@@ -1043,6 +1054,18 @@ function startLoading() {
   }, 80);
 }
 
+document.addEventListener('input', function(ev){
+  const el = ev.target;
+  if (!el || !el.classList || !el.classList.contains('typein')) return;
+  L.typed = el.value;
+  L.checked = null;
+  const btn = document.querySelector('.actions .primary');
+  if (btn) {
+    const ok = !!(L.typed && L.typed.trim());
+    if (ok) { btn.classList.remove('disabled'); btn.setAttribute('data-lcheck', ''); btn.removeAttribute('disabled'); }
+    else { btn.classList.add('disabled'); btn.removeAttribute('data-lcheck'); btn.setAttribute('disabled', ''); }
+  }
+});
 document.addEventListener('click', e => {
   const t = e.target;
   if (t.closest('[data-next]')) { next(); return; }
@@ -1140,10 +1163,16 @@ window.addEventListener('DOMContentLoaded', () => {
   if (qs.get('pick')) lessonState.pick = qs.get('pick');
   if (qs.get('check')) lessonState.checked = qs.get('check') === 'right';
   if (qs.get('nohearts')) { window.NOHEARTS = true; }
+  if (qs.get('start')) { lessonState.no = lessonState.no || 1; }
   if (qs.get('done')) { lessonState.no = lessonState.no || 1; startLesson(); L.xp = 80; L.hearts = 4; if (qs.get('miss')) L.wrong = L.plan.slice(0, 2); render('complete'); }
-  else render(ORDER.indexOf(h) >= 0 ? h : 'splash');
+  else render(ORDER.indexOf(h) >= 0 ? h : (qs.get('start') ? 'lesson' : 'splash'));
   armAudio();
   if (qs.get('sheet')) openSheet(true);
+  if (qs.get('typed')) {
+    L.typed = qs.get('typed');
+    const inp = document.querySelector('.typein');
+    if (inp) { inp.value = L.typed; inp.dispatchEvent(new Event('input', { bubbles: true })); }
+  }
 });
 
 const FEATURES = [
@@ -1322,6 +1351,7 @@ function buildPlan(seed) {
     {t:'listen', word:w[2]},
     {t:'fill',   word:f1, sent:s[0]},
     {t:'bank',   word:w[4], sent:s[2]},
+    {t:'write',  sent:s[4] || s[2]},
     {t:'match',  words:w.slice(0, 5)},
     {t:'img',    word:w[5]},
     {t:'speak',  word:w[3], sent:s[3]},
@@ -1331,7 +1361,11 @@ function buildPlan(seed) {
   return TYPE_PIN ? plan.filter(function(e){ return e.t === TYPE_PIN; }) : plan;
 }
 
-const L = { plan: [], i: 0, pick: null, checked: null, hearts: 5, xp: 0, bank: [], pool: [], wrong: [], done: false, mSel: null, mSolved: [], mBad: null, said: null };
+const L = { plan: [], i: 0, pick: null, checked: null, hearts: 5, xp: 0, bank: [], pool: [], wrong: [], done: false, mSel: null, mSolved: [], mBad: null, said: null, typed: '' };
+
+function normTyped(v) {
+  return String(v || '').toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
 
 function startLesson() {
   L.plan = buildPlan(lessonState.no + 3);
@@ -1343,7 +1377,8 @@ function startLesson() {
 
 function loadExercise() {
   const ex = L.plan[L.i];
-  L.pick = null; L.checked = null; L.bank = []; L.mSel = null; L.mSolved = []; L.mBad = null; L.said = null;
+  L.pick = null; L.checked = null; L.bank = []; L.mSel = null; L.mSolved = []; L.mBad = null; L.said = null; L.typed = '';
+  if (ex && ex.t === 'write') { setTimeout(function(){ speak(ex.sent.en, 'en-US'); }, 260); }
   if (ex && ex.t === 'bank') {
     const words = ex.sent.en.split(' ');
     const need = Math.max(0, 6 - words.length);
@@ -1359,6 +1394,7 @@ function isRight() {
   if (ex.t === 'match') return L.mSolved.length >= ex.words.length;
   if (ex.t === 'speak') return L.said === true;
   if (ex.t === 'bank') return L.bank.map(function(k){ return L.pool[k]; }).join(' ') === ex.sent.en;
+  if (ex.t === 'write') return normTyped(L.typed) === normTyped(ex.sent.en);
   return L.pick === ex.word.id;
 }
 
@@ -1366,6 +1402,7 @@ function answerLabel() {
   const ex = currentEx(); if (!ex) return '';
   if (ex.t === 'match') return 'كل الأزواج';
   if (ex.t === 'speak') return ex.sent ? ex.sent.en : ex.word.en;
+  if (ex.t === 'write') return ex.sent.en;
   return ex.t === 'bank' ? ex.sent.en : ex.word.en;
 }
 
@@ -1374,6 +1411,7 @@ function canCheck() {
   if (ex.t === 'match') return L.mSolved.length >= ex.words.length;
   if (ex.t === 'speak') return L.said !== null;
   if (ex.t === 'bank') return L.bank.length > 0;
+  if (ex.t === 'write') return !!(L.typed && L.typed.trim());
   return !!L.pick;
 }
 
@@ -1501,6 +1539,18 @@ function lessonBody() {
     '</div>' +
     '<div class="answerline">' + (slots || '<span class="ph">اكتب الترجمة هنا</span>') + '</div>' +
     '<div class="bank">' + chips + '</div>' + lessonFoot();
+  }
+
+  if (ex.t === 'write') {
+    const okNow = !!(L.typed && L.typed.trim());
+    return head +
+      '<h1 class="lessonq">اكتب اللي بتسمعه</h1>' +
+      '<div class="listenrow">' + animal + '<button class="bigspk" data-say="' + ex.sent.en + '">' + SPK + '</button></div>' +
+      '<div class="typewrap"><input class="typein" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="اكتب بالإنجليزي…" value="' + String(L.typed || '').replace(/"/g, '&quot;') + '">' +
+      '<div class="typehint">دوس على السماعة تسمع الجملة تاني</div></div>' +
+      (L.checked === null
+        ? '<div class="actions"><button class="primary' + (okNow ? '' : ' disabled') + '" ' + (okNow ? 'data-lcheck' : 'disabled') + '>تحقق</button></div>'
+        : '<div class="feedback ' + (L.checked ? 'good' : 'bad') + '"><div class="fbmsg">' + (L.checked ? 'أحسنت!' : 'الصح: ' + ex.sent.en) + '</div><button class="fbnext" data-lnext>' + (L.checked ? 'متابعة' : 'حاول مرة أخرى') + '</button></div>');
   }
 
   if (ex.t === 'match') {
