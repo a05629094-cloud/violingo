@@ -1,9 +1,9 @@
-/* ڤيولينجو — service worker v6
+/* ڤيولينجو — service worker v7
    شبكة-أولًا مع كاش للطوارئ، ومهلة على كل طلب عشان التنقّل ما يعلّقش.
-   جديد في v6: بعد كل ملف بيتكاش، بنمسح نسخ البيلدات القديمة من نفس النوع
+   جديد في v7: بعد كل ملف بيتكاش، بنمسح نسخ البيلدات القديمة من نفس النوع
    (app و curriculum و font) عشان الكاش ما يكبرش مع كل نشر.
    اسم الكاش = إصدار البيلد، وأي كاش قديم بيتمسح في activate. */
-const V = 'violingo-1798201736';
+const V = 'violingo-1798201858';
 const SHELL = '/index.html';
 const KEEP = [V];
 const CORE = ['/', SHELL, '/icon.png'];
@@ -19,8 +19,10 @@ function withTimeout(promise, ms, label){
 
 /* app-1798.js / curriculum-1798.js / font-1798.woff2 → {kind:'app', tag:'app-1798'} */
 function buildTag(name){
-  const m = String(name || '').match(/^(app|curriculum|font)-(\d+)\./);
-  return m ? { kind: m[1], tag: m[1] + '-' + m[2] } : null;
+  const m = String(name || '').match(/^(app|curriculum|font)-(\d+)(\.[a-z0-9]+)$/i);
+  if (!m) return null;
+  /* الخانة = الاسم + الامتداد: app.js و app.css ملفين مختلفين وكل واحد ليه رقمه */
+  return { kind: m[1] + m[3], tag: m[1] + '-' + m[2] + m[3], num: Number(m[2]) };
 }
 
 /* بعد تخزين أي ملف بيلد: لكل نوع (app / curriculum / font) سيب أحدث رقم بيلد بس */
@@ -31,7 +33,7 @@ async function trimOldBuilds(cache){
     for (const r of reqs) {
       const name = new URL(r.url).pathname.split('/').pop();
       const t = buildTag(name);
-      if (t) entries.push({ req: r, kind: t.kind, num: Number(t.tag.split('-')[1]) });
+      if (t) entries.push({ req: r, kind: t.kind, num: t.num });
     }
     const best = {};
     for (const e of entries) { if (!best[e.kind] || e.num > best[e.kind]) best[e.kind] = e.num; }
