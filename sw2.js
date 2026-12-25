@@ -1,5 +1,5 @@
 /* ڤيولينجو — service worker v2: كاش بإصدار البيلد + precache للصفحة + أوفلاين */
-const V = 'violingo-1798163489';
+const V = 'violingo-1798164831';
 const SHELL = 'violingo-shell';
 const KEEP = [V, SHELL];
 self.addEventListener('install', function(e){
