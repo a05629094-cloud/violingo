@@ -1,10 +1,12 @@
-/* ڤيولينجو — service worker v8
+/* ڤيولينجو — service worker v9
    شبكة-أولًا مع كاش للطوارئ، ومهلة على كل طلب عشان التنقّل ما يعلّقش.
+   جديد في v9: مفيش skipWaiting على install — النسخة الجديدة بتستنى وبيظهر زر «حدّث النسخة».
+   والأصول اللي اسمها فيه رقم البناء بقت cache-first (الاسم نفسه بيتغيّر مع كل بناء).
    جديد في v8: صور الكروت وكارت التقويم بتتكاش مع الـinstall عشان تشتغل أوفلاين.
    جديد في v7: بعد كل ملف بيتكاش، بنمسح نسخ البيلدات القديمة من نفس النوع
    (app و curriculum و font) عشان الكاش ما يكبرش مع كل نشر.
    اسم الكاش = إصدار البيلد، وأي كاش قديم بيتمسح في activate. */
-const V = 'violingo-1798204465';
+const V = 'violingo-1798238219';
 const SHELL = '/index.html';
 const KEEP = [V];
 const CORE = ['/', SHELL, '/icon.png'];
@@ -115,7 +117,7 @@ self.addEventListener('install', function(e){
         } catch (err) {}
       }
     } catch (err) {}
-    await self.skipWaiting();
+    /* مفيش skipWaiting هنا: النسخة الجديدة تستنى لحد ما المستخدم يدوس «حدّث النسخة» */
   })());
 });
 
@@ -170,6 +172,29 @@ self.addEventListener('fetch', function(e){
   }
 
   if (!isAsset(url.pathname)) return;
+
+  /* أصول البناء (app-123.js / curriculum-123.js / font-123.woff2 / app-123.css): الاسم فيه رقم البناء،
+     فمحتواها ما بيتغيّرش أبدًا — cache-first. أي أصل تاني: شبكة-أولًا زي الأول. */
+  const tagged = buildTag(url.pathname.split('/').pop());
+
+  if (tagged) {
+    e.respondWith((async function(){
+      try {
+        const hit = await caches.match(req);
+        if (hit) return hit;
+      } catch (err) {}
+      try {
+        const fresh = await withTimeout(fetch(req), ASSET_MS, 'asset');
+        if (fresh && fresh.ok) {
+          try { const c = await caches.open(V); await c.put(req, fresh.clone()); await trimOldBuilds(c); } catch (err) {}
+        }
+        return fresh;
+      } catch (err) {
+        return new Response('', {status: 503, statusText: 'offline'});
+      }
+    })());
+    return;
+  }
 
   e.respondWith((async function(){
     try {
