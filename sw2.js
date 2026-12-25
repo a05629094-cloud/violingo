@@ -1,5 +1,5 @@
 /* ڤيولينجو — service worker v2: كاش بإصدار البيلد + precache للصفحة + أوفلاين */
-const V = 'violingo-1798166330';
+const V = 'violingo-1798166669';
 const SHELL = 'violingo-shell';
 const KEEP = [V, SHELL];
 self.addEventListener('install', function(e){
@@ -34,6 +34,4 @@ self.addEventListener('fetch', function(e){
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-
-
 
