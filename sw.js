@@ -1,6 +1,6 @@
 /* ڤيولينجو — service worker: كاش بإصدار البيلد + تحديث مضمون + إشعارات */
-const V = 'violingo-1798153500';
-self.addEventListener('install', function(e){ self.skipWaiting(); });
+const V = 'violingo-1798238218';
+self.addEventListener('install', function(e){ /* يستنى لحد ما المستخدم يدوس حدّث */ });
 self.addEventListener('activate', function(e){
   e.waitUntil((async function(){
     const keys = await caches.keys();
