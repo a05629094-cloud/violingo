@@ -1,10 +1,9 @@
-/* ڤيولينجو — service worker v4
-   شبكة-أولًا مع كاش للطوارئ، ومن غير أي حاجة تعلّق التنقّل:
-   - طلب التنقّل بيتعمل بعنوان URL جديد (مش نفس كائن الطلب) لأن fetch(request) لطلب navigate
-     ممكن يعلّق لما النت يقطع، فالصفحة كانت بتطلع شاشة خطأ بدل الكاش.
-   - كل fetch ليه مهلة، ولو عدت المهلة أو فشل بنرجّع من الكاش.
-   - اسم الكاش = إصدار البيلد، وأي كاش قديم بيتمسح في activate. */
-const V = 'violingo-1798200713';
+/* ڤيولينجو — service worker v5
+   شبكة-أولًا مع كاش للطوارئ، ومهلة على كل طلب عشان التنقّل ما يعلّقش.
+   جديد في v5: بعد كل ملف بيتكاش، بنمسح نسخ البيلدات القديمة من نفس النوع
+   (app و curriculum و font) عشان الكاش ما يكبرش مع كل نشر.
+   اسم الكاش = إصدار البيلد، وأي كاش قديم بيتمسح في activate. */
+const V = 'violingo-1798201676';
 const SHELL = '/index.html';
 const KEEP = [V];
 const CORE = ['/', SHELL, '/icon.png'];
@@ -16,6 +15,31 @@ function withTimeout(promise, ms, label){
     promise,
     new Promise(function(_, rej){ setTimeout(function(){ rej(new Error(label || 'timeout')); }, ms); })
   ]);
+}
+
+/* app-1798.js / curriculum-1798.js / font-1798.woff2 → {kind:'app', tag:'app-1798'} */
+function buildTag(name){
+  const m = String(name || '').match(/^(app|curriculum|font)-(\d+)\./);
+  return m ? { kind: m[1], tag: m[1] + '-' + m[2] } : null;
+}
+
+/* بعد تخزين ملف بيلد جديد: امسح أي ملف من نفس النوع برقم بيلد مختلف */
+async function trimOldBuilds(cache, pathname){
+  try {
+    const name = String(pathname || '').split('/').pop();
+    const now = buildTag(name);
+    if (!now) return 0;
+    const reqs = await cache.keys();
+    let removed = 0;
+    for (const r of reqs) {
+      const other = buildTag(new URL(r.url).pathname.split('/').pop());
+      if (other && other.kind === now.kind && other.tag !== now.tag) {
+        await cache.delete(r);
+        removed++;
+      }
+    }
+    return removed;
+  } catch (err) { return 0; }
 }
 
 self.addEventListener('install', function(e){
@@ -39,7 +63,10 @@ self.addEventListener('install', function(e){
         const cm = html.match(/__CURR_SRC__\s*=\s*"([^"]+)"/);
         if (cm && cm[1]) extra.push(cm[1].charAt(0) === '/' ? cm[1] : '/' + cm[1]);
         for (const p of extra) {
-          try { const r = await withTimeout(fetch(p, {cache: 'reload'}), 15000, 'install-asset'); if (r && r.ok) await c.put(p, r.clone()); } catch (err) {}
+          try {
+            const r = await withTimeout(fetch(p, {cache: 'reload'}), 15000, 'install-asset');
+            if (r && r.ok) { await c.put(p, r.clone()); await trimOldBuilds(c, p); }
+          } catch (err) {}
         }
       }
     } catch (err) {}
@@ -86,7 +113,6 @@ self.addEventListener('fetch', function(e){
   if (isNav) {
     e.respondWith((async function(){
       try {
-        /* طلب جديد بعنوان URL: تمرير كائن طلب التنقّل لـfetch ممكن يعلّق وقت انقطاع النت */
         const fresh = await withTimeout(
           fetch(url.href, {cache: 'no-store', credentials: 'same-origin', redirect: 'follow'}),
           NAV_MS, 'nav'
@@ -112,7 +138,11 @@ self.addEventListener('fetch', function(e){
     try {
       const fresh = await withTimeout(fetch(req), ASSET_MS, 'asset');
       if (fresh && fresh.ok) {
-        try { const c = await caches.open(V); await c.put(req, fresh.clone()); } catch (err) {}
+        try {
+          const c = await caches.open(V);
+          await c.put(req, fresh.clone());
+          await trimOldBuilds(c, url.pathname);
+        } catch (err) {}
       }
       return fresh;
     } catch (err) {
