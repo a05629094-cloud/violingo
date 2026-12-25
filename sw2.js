@@ -1,9 +1,9 @@
-/* ڤيولينجو — service worker v5
+/* ڤيولينجو — service worker v6
    شبكة-أولًا مع كاش للطوارئ، ومهلة على كل طلب عشان التنقّل ما يعلّقش.
-   جديد في v5: بعد كل ملف بيتكاش، بنمسح نسخ البيلدات القديمة من نفس النوع
+   جديد في v6: بعد كل ملف بيتكاش، بنمسح نسخ البيلدات القديمة من نفس النوع
    (app و curriculum و font) عشان الكاش ما يكبرش مع كل نشر.
    اسم الكاش = إصدار البيلد، وأي كاش قديم بيتمسح في activate. */
-const V = 'violingo-1798201676';
+const V = 'violingo-1798201736';
 const SHELL = '/index.html';
 const KEEP = [V];
 const CORE = ['/', SHELL, '/icon.png'];
@@ -23,20 +23,21 @@ function buildTag(name){
   return m ? { kind: m[1], tag: m[1] + '-' + m[2] } : null;
 }
 
-/* بعد تخزين ملف بيلد جديد: امسح أي ملف من نفس النوع برقم بيلد مختلف */
-async function trimOldBuilds(cache, pathname){
+/* بعد تخزين أي ملف بيلد: لكل نوع (app / curriculum / font) سيب أحدث رقم بيلد بس */
+async function trimOldBuilds(cache){
   try {
-    const name = String(pathname || '').split('/').pop();
-    const now = buildTag(name);
-    if (!now) return 0;
     const reqs = await cache.keys();
-    let removed = 0;
+    const entries = [];
     for (const r of reqs) {
-      const other = buildTag(new URL(r.url).pathname.split('/').pop());
-      if (other && other.kind === now.kind && other.tag !== now.tag) {
-        await cache.delete(r);
-        removed++;
-      }
+      const name = new URL(r.url).pathname.split('/').pop();
+      const t = buildTag(name);
+      if (t) entries.push({ req: r, kind: t.kind, num: Number(t.tag.split('-')[1]) });
+    }
+    const best = {};
+    for (const e of entries) { if (!best[e.kind] || e.num > best[e.kind]) best[e.kind] = e.num; }
+    let removed = 0;
+    for (const e of entries) {
+      if (e.num < best[e.kind]) { await cache.delete(e.req); removed++; }
     }
     return removed;
   } catch (err) { return 0; }
@@ -65,7 +66,7 @@ self.addEventListener('install', function(e){
         for (const p of extra) {
           try {
             const r = await withTimeout(fetch(p, {cache: 'reload'}), 15000, 'install-asset');
-            if (r && r.ok) { await c.put(p, r.clone()); await trimOldBuilds(c, p); }
+            if (r && r.ok) { await c.put(p, r.clone()); await trimOldBuilds(c); }
           } catch (err) {}
         }
       }
@@ -141,7 +142,7 @@ self.addEventListener('fetch', function(e){
         try {
           const c = await caches.open(V);
           await c.put(req, fresh.clone());
-          await trimOldBuilds(c, url.pathname);
+          await trimOldBuilds(c);
         } catch (err) {}
       }
       return fresh;
