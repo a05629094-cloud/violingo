@@ -1,12 +1,37 @@
-/* ڤيولينجو — service worker v7
+/* ڤيولينجو — service worker v8
    شبكة-أولًا مع كاش للطوارئ، ومهلة على كل طلب عشان التنقّل ما يعلّقش.
+   جديد في v8: صور كروت شاشة المسار بتتكاش مع الـinstall عشان تشتغل أوفلاين.
    جديد في v7: بعد كل ملف بيتكاش، بنمسح نسخ البيلدات القديمة من نفس النوع
    (app و curriculum و font) عشان الكاش ما يكبرش مع كل نشر.
    اسم الكاش = إصدار البيلد، وأي كاش قديم بيتمسح في activate. */
-const V = 'violingo-1798201858';
+const V = 'violingo-1798203988';
 const SHELL = '/index.html';
 const KEEP = [V];
 const CORE = ['/', SHELL, '/icon.png'];
+const CARDS = [
+  '/achievements.png',
+  '/certificate.png',
+  '/daily-chat.png',
+  '/friends-challenge.png',
+  '/goal-today.png',
+  '/language-test.png',
+  '/languages.png',
+  '/level.png',
+  '/memory-test.png',
+  '/mistakes.png',
+  '/quick-challenge.png',
+  '/reminder.png',
+  '/resume.png',
+  '/suggested-lessons.png',
+  '/translator.png',
+  '/vio-tip.png',
+  '/weekly-goal.png',
+  '/weekly-rank.png',
+  '/weekly-summary.png',
+  '/word-library.png',
+  '/word-of-day.png',
+  '/xp.png',
+];
 const NAV_MS = 4000;
 const ASSET_MS = 8000;
 
@@ -78,6 +103,14 @@ self.addEventListener('install', function(e){
       for (const p of CORE) {
         try {
           if (!(await c.match(p))) { const r = await withTimeout(fetch(p, {cache: 'reload'}), 15000, 'install-core'); if (r && r.ok) await c.put(p, r.clone()); }
+        } catch (err) {}
+      }
+    } catch (err) {}
+    try {
+      const c = await caches.open(V);
+      for (const p of CARDS) {
+        try {
+          if (!(await c.match(p))) { const r = await withTimeout(fetch(p, {cache: 'reload'}), 15000, 'install-card'); if (r && r.ok) await c.put(p, r.clone()); }
         } catch (err) {}
       }
     } catch (err) {}
