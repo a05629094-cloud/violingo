@@ -1,5 +1,5 @@
 /* ڤيولينجو — service worker v2: كاش بإصدار البيلد + precache للصفحة + أوفلاين */
-const V = 'violingo-1798165596';
+const V = 'violingo-1798165891';
 const SHELL = 'violingo-shell';
 const KEEP = [V, SHELL];
 self.addEventListener('install', function(e){
@@ -34,39 +34,4 @@ self.addEventListener('fetch', function(e){
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
-  if (/\.apk$/.test(url.pathname) || /\/sw\d*\.js$/.test(url.pathname)) return;
-  if (req.mode === 'navigate' || /\.html$/.test(url.pathname)) {
-    e.respondWith((async function(){
-      try {
-        const fresh = await fetch(req, {cache: 'no-store'});
-        if (fresh && fresh.ok) { const c = await caches.open(SHELL); c.put('/index.html', fresh.clone()); }
-        return fresh;
-      } catch (err) {
-        const hit = (await caches.match('/index.html')) || (await caches.match('/index.html', {ignoreSearch: true}));
-        if (hit) return hit;
-        throw err;
-      }
-    })());
-    return;
-  }
-  e.respondWith((async function(){
-    const hit = await caches.match(req);
-    if (hit) return hit;
-    const fresh = await fetch(req, {cache: 'no-store'});
-    if (fresh && fresh.ok && /\.(js|css|png|webp|woff2?|json|svg)$/.test(url.pathname)) {
-      const c = await caches.open(V);
-      c.put(req, fresh.clone());
-    }
-    return fresh;
-  })());
-});
-self.addEventListener('message', function(e){ if (e.data === 'skip-waiting') self.skipWaiting(); });
-self.addEventListener('notificationclick', function(e){
-  e.notification.close();
-  e.waitUntil((async function(){
-    const all = await clients.matchAll({type: 'window', includeUncontrolled: true});
-    for (const c of all) { if (c.url.indexOf(self.location.origin) === 0) { return c.focus(); } }
-    return clients.openWindow('/');
-  })());
-});
+
