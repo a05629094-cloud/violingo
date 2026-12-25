@@ -1,10 +1,10 @@
 /* ڤيولينجو — service worker v8
    شبكة-أولًا مع كاش للطوارئ، ومهلة على كل طلب عشان التنقّل ما يعلّقش.
-   جديد في v8: صور كروت شاشة المسار بتتكاش مع الـinstall عشان تشتغل أوفلاين.
+   جديد في v8: صور الكروت وكارت التقويم بتتكاش مع الـinstall عشان تشتغل أوفلاين.
    جديد في v7: بعد كل ملف بيتكاش، بنمسح نسخ البيلدات القديمة من نفس النوع
    (app و curriculum و font) عشان الكاش ما يكبرش مع كل نشر.
    اسم الكاش = إصدار البيلد، وأي كاش قديم بيتمسح في activate. */
-const V = 'violingo-1798203988';
+const V = 'violingo-1798204465';
 const SHELL = '/index.html';
 const KEEP = [V];
 const CORE = ['/', SHELL, '/icon.png'];
@@ -31,6 +31,7 @@ const CARDS = [
   '/word-library.png',
   '/word-of-day.png',
   '/xp.png',
+  '/calendar-card.png',
 ];
 const NAV_MS = 4000;
 const ASSET_MS = 8000;
