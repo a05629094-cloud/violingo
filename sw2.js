@@ -1,39 +1,40 @@
-/* ڤيولينجو — service worker v9
+/* ڤيولينجو — service worker v10
    شبكة-أولًا مع كاش للطوارئ، ومهلة على كل طلب عشان التنقّل ما يعلّقش.
-   جديد في v9: مفيش skipWaiting على install — النسخة الجديدة بتستنى وبيظهر زر «حدّث النسخة».
+   جديد في v10: صور الكروت في الكاش بقت .webp (كانت .png) — نفس الـ٢٣ صورة بحجم ٢٨٩ كيلو بدل ٢.٢ ميجا.
+   في v9: مفيش skipWaiting على install — النسخة الجديدة بتستنى وبيظهر زر «حدّث النسخة».
    والأصول اللي اسمها فيه رقم البناء بقت cache-first (الاسم نفسه بيتغيّر مع كل بناء).
    جديد في v8: صور الكروت وكارت التقويم بتتكاش مع الـinstall عشان تشتغل أوفلاين.
    جديد في v7: بعد كل ملف بيتكاش، بنمسح نسخ البيلدات القديمة من نفس النوع
    (app و curriculum و font) عشان الكاش ما يكبرش مع كل نشر.
    اسم الكاش = إصدار البيلد، وأي كاش قديم بيتمسح في activate. */
-const V = 'violingo-1798238219';
+const V = 'violingo-1798409564';
 const SHELL = '/index.html';
 const KEEP = [V];
 const CORE = ['/', SHELL, '/icon.png'];
 const CARDS = [
-  '/achievements.png',
-  '/certificate.png',
-  '/daily-chat.png',
-  '/friends-challenge.png',
-  '/goal-today.png',
-  '/language-test.png',
-  '/languages.png',
-  '/level.png',
-  '/memory-test.png',
-  '/mistakes.png',
-  '/quick-challenge.png',
-  '/reminder.png',
-  '/resume.png',
-  '/suggested-lessons.png',
-  '/translator.png',
-  '/vio-tip.png',
-  '/weekly-goal.png',
-  '/weekly-rank.png',
-  '/weekly-summary.png',
-  '/word-library.png',
-  '/word-of-day.png',
-  '/xp.png',
-  '/calendar-card.png',
+  '/achievements.webp',
+  '/certificate.webp',
+  '/daily-chat.webp',
+  '/friends-challenge.webp',
+  '/goal-today.webp',
+  '/language-test.webp',
+  '/languages.webp',
+  '/level.webp',
+  '/memory-test.webp',
+  '/mistakes.webp',
+  '/quick-challenge.webp',
+  '/reminder.webp',
+  '/resume.webp',
+  '/suggested-lessons.webp',
+  '/translator.webp',
+  '/vio-tip.webp',
+  '/weekly-goal.webp',
+  '/weekly-rank.webp',
+  '/weekly-summary.webp',
+  '/word-library.webp',
+  '/word-of-day.webp',
+  '/xp.webp',
+  '/calendar-card.webp',
 ];
 const NAV_MS = 4000;
 const ASSET_MS = 8000;
