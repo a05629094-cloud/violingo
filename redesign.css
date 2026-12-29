@@ -396,3 +396,26 @@ h1,h2,h3,.ctitle,.lessonq,.gttl,.sttitle,.coachhead{letter-spacing:-0.2px;}
 }
 .sbtn.locked{background:rgba(255,255,255,.06)!important;color:var(--v-dim)!important;box-shadow:none!important;}
 .sitem.off{opacity:.85;}
+
+/* ==========================================================================
+   v1.2 — إصلاحات: شارة «ابدأ» أوضح + شاشة التمام تبان كاملة على الديسكتوب
+   ========================================================================== */
+
+/* شارة «ابدأ»: خلفية أغمق شوية عشان التباين مع النص الأبيض يعدّي 4.5:1 */
+.tip{
+  background:var(--v-pri-3)!important;
+  color:#FFFFFF!important;
+  font-size:13px!important;
+  letter-spacing:.2px;
+}
+
+/* شاشة التمام: على الشاشات الكبيرة نقلّل الارتفاع الزيادة عشان الزرار يبان من غير سكرول */
+@media (min-width:900px){
+  .complete{gap:6px!important;padding:4px 18px 10px!important;}
+  .complete::before{width:96px;height:88px;margin:0 auto 2px;}
+  .complete .cstar{width:62px!important;height:62px!important;}
+  .complete .ctitle{font-size:25px!important;}
+  .cstat{padding:9px 8px!important;border-radius:16px!important;}
+  .cstat .cnum{font-size:22px!important;}
+  .complete .primary{min-height:52px!important;}
+}
