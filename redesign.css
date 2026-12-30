@@ -419,3 +419,7 @@ h1,h2,h3,.ctitle,.lessonq,.gttl,.sttitle,.coachhead{letter-spacing:-0.2px;}
   .cstat .cnum{font-size:22px!important;}
   .complete .primary{min-height:52px!important;}
 }
+
+/* ---------- نتيجة اختبار المستوى: توسيط رأسي على الشاشات الطويلة ---------- */
+#placementresult .hubscroll{flex:1 1 auto!important;min-height:0!important;display:flex!important;flex-direction:column!important;}
+#placementresult .plresult{margin-top:auto!important;margin-bottom:auto!important;}
