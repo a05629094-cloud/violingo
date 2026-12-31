@@ -423,3 +423,8 @@ h1,h2,h3,.ctitle,.lessonq,.gttl,.sttitle,.coachhead{letter-spacing:-0.2px;}
 /* ---------- نتيجة اختبار المستوى: توسيط رأسي على الشاشات الطويلة ---------- */
 #placementresult .hubscroll{flex:1 1 auto!important;min-height:0!important;display:flex!important;flex-direction:column!important;}
 #placementresult .plresult{margin-top:auto!important;margin-bottom:auto!important;}
+
+/* ---------- الشهادة: توسيط رأسي على الشاشات الطويلة ---------- */
+#gCert .hubscroll{flex:1 1 auto!important;min-height:0!important;display:flex!important;flex-direction:column!important;}
+#gCert .vscwrap{margin-top:auto!important;}
+#gCert .hubscroll > .secondary{margin-bottom:auto!important;}
