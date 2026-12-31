@@ -428,3 +428,19 @@ h1,h2,h3,.ctitle,.lessonq,.gttl,.sttitle,.coachhead{letter-spacing:-0.2px;}
 #gCert .hubscroll{flex:1 1 auto!important;min-height:0!important;display:flex!important;flex-direction:column!important;}
 #gCert .vscwrap{margin-top:auto!important;}
 #gCert .hubscroll > .secondary{margin-bottom:auto!important;}
+
+/* ---------- شاشة الشهادة: الفورم زي شاشة الدخول ---------- */
+#gCert .vscform{padding:0 14px!important;}
+#gCert .vscform .lglab{margin:0 2px 6px!important;}
+#gCert .vscform .lgin{display:block!important;width:100%!important;box-sizing:border-box!important;}
+#gCert .vscform .lgin::placeholder{color:#A79BC2!important;opacity:1!important;}
+
+/* ---------- الزوم: يكبّر فعلًا على الموبايل (من غير دوران، بسحب/تمرير) ---------- */
+.vsczoom{
+  display:flex!important;direction:ltr!important;align-items:center!important;justify-content:flex-start!important;
+  overflow:auto!important;padding:0!important;-webkit-overflow-scrolling:touch;
+}
+.vsczoom .vscframe{
+  flex:0 0 auto!important;width:min(200vw,150vh)!important;max-width:none!important;
+  margin:0!important;border-radius:10px!important;
+}
