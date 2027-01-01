@@ -435,12 +435,16 @@ h1,h2,h3,.ctitle,.lessonq,.gttl,.sttitle,.coachhead{letter-spacing:-0.2px;}
 #gCert .vscform .lgin{display:block!important;width:100%!important;box-sizing:border-box!important;}
 #gCert .vscform .lgin::placeholder{color:#A79BC2!important;opacity:1!important;}
 
-/* ---------- الزوم: يكبّر فعلًا على الموبايل (من غير دوران، بسحب/تمرير) ---------- */
+/* ---------- الزوم: يكبّر فعلًا على الموبايل، وفي النص على الديسكتوب ---------- */
 .vsczoom{
   display:flex!important;direction:ltr!important;align-items:center!important;justify-content:flex-start!important;
   overflow:auto!important;padding:0!important;-webkit-overflow-scrolling:touch;
+  cursor:grab;
 }
 .vsczoom .vscframe{
   flex:0 0 auto!important;width:min(200vw,150vh)!important;max-width:none!important;
   margin:0!important;border-radius:10px!important;
+}
+@media (min-width:900px){
+  .vsczoom .vscframe{margin:0 auto!important;}
 }

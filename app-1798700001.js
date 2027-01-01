@@ -5854,6 +5854,18 @@ try {
     if (s2) ov.querySelector('.vscdate').textContent = s2.textContent;
     document.body.appendChild(ov);
     vscFit();
+    vscCenterOnName();
+  }
+  function vscCenterOnName(){
+    var ov = document.querySelector('.vsczoom');
+    if (!ov) return;
+    var fr = ov.querySelector('.vscframe');
+    if (!fr) return;
+    var maxX = ov.scrollWidth - ov.clientWidth;
+    if (maxX <= 0) return;
+    var nameCx = fr.offsetLeft + fr.clientWidth * 0.6573;
+    var want = nameCx - ov.clientWidth / 2;
+    ov.scrollLeft = Math.max(0, Math.min(maxX, want));
   }
   function vscCloseZoom(){
     var ov = document.querySelector('.vsczoom');
@@ -5863,7 +5875,13 @@ try {
   document.addEventListener('click', function(e){
     var t = e.target;
     if (!t || !t.closest) return;
-    if (t.closest('.vsczoomx') || t.closest('.vsczoom')) { vscCloseZoom(); e.preventDefault(); e.stopPropagation(); return; }
+    if (t.closest('.vsczoomx')) { vscCloseZoom(); e.preventDefault(); e.stopPropagation(); return; }
+    var zov = t.closest('.vsczoom');
+    if (zov){
+      if (zov.__vscDragMoved){ zov.__vscDragMoved = false; e.preventDefault(); e.stopPropagation(); return; }
+      if (t === zov || !t.closest('.vsczoom .vscframe')) { vscCloseZoom(); e.preventDefault(); e.stopPropagation(); return; }
+      e.stopPropagation(); return;
+    }
     if (t.closest('.vscwrap .vscframe')) { vscOpenZoom(); e.preventDefault(); e.stopPropagation(); return; }
     if (t.closest('#gCertPrint')){
       e.preventDefault(); e.stopPropagation();
@@ -5872,6 +5890,32 @@ try {
       setTimeout(function(){ try { window.print(); } catch(err){} }, 90);
       return;
     }
+  }, true);
+  document.addEventListener('pointerdown', function(e){
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    var ov = e.target && e.target.closest ? e.target.closest('.vsczoom') : null;
+    if (!ov || (e.target.closest && e.target.closest('.vsczoomx'))) return;
+    if (ov.scrollWidth <= ov.clientWidth) return;
+    var startX = e.clientX, startLeft = ov.scrollLeft, id = e.pointerId, moved = false;
+    ov.style.cursor = 'grabbing';
+    function move(ev){
+      if (ev.pointerId !== id) return;
+      var dx = ev.clientX - startX;
+      if (Math.abs(dx) > 4) moved = true;
+      ov.scrollLeft = startLeft - dx;
+      ev.preventDefault();
+    }
+    function up(ev){
+      if (ev.pointerId !== id) return;
+      document.removeEventListener('pointermove', move, true);
+      document.removeEventListener('pointerup', up, true);
+      document.removeEventListener('pointercancel', up, true);
+      ov.style.cursor = '';
+      if (moved) ov.__vscDragMoved = true;
+    }
+    document.addEventListener('pointermove', move, true);
+    document.addEventListener('pointerup', up, true);
+    document.addEventListener('pointercancel', up, true);
   }, true);
   window.addEventListener('afterprint', function(){
     document.body.classList.remove('vsc-printing');
